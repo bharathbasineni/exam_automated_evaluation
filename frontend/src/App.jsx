@@ -13,7 +13,7 @@ function App() {
         </AuthProvider>
       </BrowserRouter>
     </ErrorBoundary>
-  );
+   );
 }
 
 export default App;
