@@ -43,5 +43,5 @@ public class GatewayRoutesConfig {
                         .filters(f -> f.dedupeResponseHeader("Access-Control-Allow-Origin Access-Control-Allow-Credentials", "RETAIN_FIRST"))
                         .uri("lb://EVALUATION-SERVICE"))
                 .build();
-    }
+    } 
 }
