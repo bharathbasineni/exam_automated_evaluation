@@ -256,6 +256,9 @@ class AuthServiceTest {
     @Test
     @DisplayName("Should accept valid Gmail addresses: student@gmail.com, faculty@gmail.com, bharath123@gmail.com")
     void testRegisterValidGmailAddresses() {
+        userRepository.findByEmail("student@gmail.com").ifPresent(userRepository::delete);
+        userRepository.findByEmail("faculty@gmail.com").ifPresent(userRepository::delete);
+
         RegisterRequest req1 = new RegisterRequest(
                 "Student One", "STU-GM-1", "CSE", "student@gmail.com", "password123", "password123"
         );

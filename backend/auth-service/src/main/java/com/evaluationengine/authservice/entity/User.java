@@ -57,6 +57,14 @@ public class User {
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
+    @NotBlank
+    @Size(max = 20)
+    @Column(nullable = false, length = 20)
+    private String status = "ACTIVE";
+
+    @Column(name = "created_by_user_id")
+    private Long createdByUserId;
+
     public User() {
     }
 
@@ -78,12 +86,18 @@ public class User {
         if (this.email != null) {
             this.email = this.email.trim().toLowerCase();
         }
+        if (this.status == null || this.status.isBlank()) {
+            this.status = "ACTIVE";
+        }
     }
 
     @PreUpdate
     protected void onUpdate() {
         if (this.email != null) {
             this.email = this.email.trim().toLowerCase();
+        }
+        if (this.status == null || this.status.isBlank()) {
+            this.status = "ACTIVE";
         }
     }
 
@@ -149,5 +163,25 @@ public class User {
 
     public void setCreatedAt(LocalDateTime createdAt) {
         this.createdAt = createdAt;
+    }
+
+    public String getStatus() {
+        return status;
+    }
+
+    public void setStatus(String status) {
+        this.status = status != null ? status.trim().toUpperCase() : "ACTIVE";
+    }
+
+    public boolean isActive() {
+        return "ACTIVE".equalsIgnoreCase(this.status);
+    }
+
+    public Long getCreatedByUserId() {
+        return createdByUserId;
+    }
+
+    public void setCreatedByUserId(Long createdByUserId) {
+        this.createdByUserId = createdByUserId;
     }
 }

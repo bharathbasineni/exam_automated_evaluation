@@ -119,5 +119,56 @@ export const submissionService = {
       console.warn('[submissionService.getAllSubmissions] Error:', err.message);
       return [];
     }
+  },
+
+  /**
+   * Upload scanned PDF booklet or image response for descriptive evaluation.
+   */
+  async uploadAnswerSheet(examId, studentId, file, submissionId = null) {
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('examId', examId);
+    formData.append('studentId', studentId);
+    if (submissionId) {
+      formData.append('submissionId', submissionId);
+    }
+
+    const response = await apiClient.post('/api/submissions/descriptive/upload', formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data'
+      }
+    });
+    return response.data;
+  },
+
+  /**
+   * Get uploaded answer sheet document for an exam and student.
+   */
+  async getAnswerSheetDocument(examId, studentId) {
+    const response = await apiClient.get(`/api/submissions/descriptive/exam/${examId}/student/${studentId}`);
+    return response.data;
+  },
+
+  /**
+   * Get uploaded answer sheet document by documentId.
+   */
+  async getAnswerSheetDocumentById(documentId) {
+    const response = await apiClient.get(`/api/submissions/descriptive/${documentId}`);
+    return response.data;
+  },
+
+  /**
+   * Get pages for a document.
+   */
+  async getAnswerSheetPages(documentId) {
+    const response = await apiClient.get(`/api/submissions/descriptive/${documentId}/pages`);
+    return Array.isArray(response.data) ? response.data : [];
+  },
+
+  /**
+   * Helper to construct image URL for a rasterized page.
+   */
+  getPageImageUrl(documentId, pageNumber) {
+    return `/api/submissions/descriptive/${documentId}/pages/${pageNumber}/image`;
   }
 };

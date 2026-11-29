@@ -11,14 +11,16 @@ import {
   BarChart2,
   User,
   LogOut,
-  ShieldCheck
+  ShieldCheck,
+  Sparkles,
+  GraduationCap
 } from 'lucide-react';
 import { Modal } from '../ui/Modal';
 import { Button } from '../ui/Button';
 import { Badge } from '../ui/Badge';
 
 export const Sidebar = ({ isOpen = true, onCloseMobile }) => {
-  const { user, isStudent, isAdmin, logout } = useAuth();
+  const { user, isStudent, isFaculty, isAdmin, logout } = useAuth();
   const navigate = useNavigate();
   const [isProfileOpen, setIsProfileOpen] = useState(false);
 
@@ -42,16 +44,44 @@ export const Sidebar = ({ isOpen = true, onCloseMobile }) => {
     }
   ];
 
-  const adminLinks = [
-    { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true },
-    { to: '/admin/exams', label: 'Exams', icon: BookOpen },
-    { to: '/admin/questions', label: 'Question Bank', icon: FileQuestion },
-    { to: '/admin/students', label: 'Students', icon: Users },
-    { to: '/admin/submissions', label: 'Submissions', icon: FileCheck },
-    { to: '/admin/results', label: 'Results', icon: BarChart2 }
+  const facultyLinks = [
+    { to: '/faculty', label: 'Dashboard', icon: LayoutDashboard, end: true },
+    { to: '/faculty/exams', label: 'Manage Exams', icon: BookOpen },
+    { to: '/faculty/questions', label: 'Question Bank', icon: FileQuestion },
+    { to: '/faculty/ai-generator', label: 'AI Generator', icon: Sparkles },
+    { to: '/faculty/students', label: 'Students', icon: GraduationCap },
+    { to: '/faculty/assignments', label: 'Assignments', icon: Users },
+    { to: '/faculty/results', label: 'Results', icon: BarChart2 },
+    {
+      type: 'action',
+      label: 'Profile',
+      icon: User,
+      onClick: () => {
+        setIsProfileOpen(true);
+        if (onCloseMobile) onCloseMobile();
+      }
+    }
   ];
 
-  const navLinks = isStudent ? studentLinks : isAdmin ? adminLinks : [];
+  const adminLinks = [
+    { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true },
+    { to: '/admin/users', label: 'Users', icon: Users },
+    { to: '/admin/exams', label: 'Exams', icon: BookOpen },
+    { to: '/admin/ai-generator', label: 'AI Generator', icon: Sparkles },
+    { to: '/admin/submissions', label: 'Submissions', icon: FileCheck },
+    { to: '/admin/results', label: 'Results', icon: BarChart2 },
+    {
+      type: 'action',
+      label: 'Profile',
+      icon: User,
+      onClick: () => {
+        setIsProfileOpen(true);
+        if (onCloseMobile) onCloseMobile();
+      }
+    }
+  ];
+
+  const navLinks = isStudent ? studentLinks : isFaculty ? facultyLinks : isAdmin ? adminLinks : [];
 
   return (
     <>
@@ -96,7 +126,13 @@ export const Sidebar = ({ isOpen = true, onCloseMobile }) => {
               color: 'var(--text-muted)'
             }}
           >
-            {isAdmin ? 'Faculty Administration' : 'Student Examination'}
+            {isStudent
+              ? 'Student Examination'
+              : isFaculty
+              ? 'Faculty Portal'
+              : isAdmin
+              ? 'System Administration'
+              : 'Examination Portal'}
           </div>
 
           <nav style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
@@ -175,11 +211,11 @@ export const Sidebar = ({ isOpen = true, onCloseMobile }) => {
             backgroundColor: 'var(--surface-subtle)',
             display: 'flex',
             flexDirection: 'column',
-            gap: '0.35rem'
+            gap: '0.45rem'
           }}
         >
           <div
-            onClick={() => isStudent && setIsProfileOpen(true)}
+            onClick={() => setIsProfileOpen(true)}
             style={{
               display: 'flex',
               alignItems: 'center',
@@ -188,16 +224,39 @@ export const Sidebar = ({ isOpen = true, onCloseMobile }) => {
               borderRadius: 'var(--radius-md)',
               fontSize: '0.8125rem',
               color: 'var(--text-secondary)',
-              cursor: isStudent ? 'pointer' : 'default'
+              cursor: 'pointer'
             }}
+            title="View Profile"
           >
-            <User size={16} style={{ color: 'var(--text-muted)' }} />
-            <div style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.2 }}>
-              <span style={{ fontWeight: 600, color: 'var(--text-primary)', fontSize: '0.8125rem' }}>
-                {user?.name || (isAdmin ? 'Faculty' : 'Student Candidate')}
-              </span>
-              <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
-                {user?.email || (isStudent ? (user?.studentId || user?.identifier || user?.rollNumber || 'Not provided') : 'Faculty Portal')}
+            <User size={16} style={{ color: 'var(--text-muted)', flexShrink: 0 }} />
+            <div style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.2, minWidth: 0, flex: 1 }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.25rem' }}>
+                <span
+                  style={{
+                    fontWeight: 600,
+                    color: 'var(--text-primary)',
+                    fontSize: '0.8125rem',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    whiteSpace: 'nowrap'
+                  }}
+                >
+                  {user?.name || (isAdmin ? 'Administrator' : isFaculty ? 'Faculty Member' : 'Student Candidate')}
+                </span>
+                <Badge variant={isAdmin ? 'danger' : isFaculty ? 'warning' : 'primary'}>
+                  {user?.role || (isAdmin ? 'ADMIN' : isFaculty ? 'FACULTY' : 'STUDENT')}
+                </Badge>
+              </div>
+              <span
+                style={{
+                  fontSize: '0.7rem',
+                  color: 'var(--text-muted)',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  whiteSpace: 'nowrap'
+                }}
+              >
+                {user?.email || (isStudent ? (user?.studentId || user?.identifier || user?.rollNumber || 'Not provided') : isFaculty ? 'Faculty Portal' : 'Admin Portal')}
               </span>
             </div>
           </div>
@@ -220,11 +279,11 @@ export const Sidebar = ({ isOpen = true, onCloseMobile }) => {
         </div>
       </aside>
 
-      {/* Candidate Profile Modal */}
+      {/* User Profile Modal */}
       <Modal
         isOpen={isProfileOpen}
         onClose={() => setIsProfileOpen(false)}
-        title="Candidate Profile"
+        title={isStudent ? 'Candidate Profile' : isFaculty ? 'Faculty Profile' : 'Administrator Profile'}
         footer={
           <Button variant="secondary" size="sm" onClick={() => setIsProfileOpen(false)}>
             Close
@@ -264,17 +323,20 @@ export const Sidebar = ({ isOpen = true, onCloseMobile }) => {
                     .join('')
                     .slice(0, 2)
                     .toUpperCase()
-                : 'ST'}
+                : (isAdmin ? 'AD' : isFaculty ? 'FA' : 'ST')}
             </div>
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                 <h4 style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--text-primary)' }}>
-                  {user?.name || 'Student Candidate'}
+                  {user?.name || (isAdmin ? 'Administrator' : isFaculty ? 'Faculty Member' : 'Student Candidate')}
                 </h4>
-                <Badge variant="primary">Active</Badge>
+                <Badge variant={isAdmin ? 'danger' : isFaculty ? 'warning' : 'primary'}>
+                  {user?.role || 'Active'}
+                </Badge>
               </div>
               <p style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', marginTop: '0.15rem' }}>
-                Candidate ID: <strong>{user?.studentId || user?.identifier || user?.rollNumber || 'Not provided'}</strong>
+                {isStudent ? 'Candidate ID: ' : isFaculty ? 'Faculty ID: ' : 'Admin ID: '}
+                <strong>{user?.studentId || user?.identifier || user?.rollNumber || user?.id || 'Not provided'}</strong>
               </p>
             </div>
           </div>
@@ -300,10 +362,10 @@ export const Sidebar = ({ isOpen = true, onCloseMobile }) => {
 
             <div>
               <span style={{ color: 'var(--text-muted)', display: 'block', fontSize: '0.75rem', marginBottom: '0.2rem' }}>
-                Assessment Role
+                System Role
               </span>
               <span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>
-                Student Candidate
+                {isStudent ? 'Student Candidate' : isFaculty ? 'Faculty Member' : 'System Administrator'}
               </span>
             </div>
 
@@ -312,7 +374,7 @@ export const Sidebar = ({ isOpen = true, onCloseMobile }) => {
                 System Authentication
               </span>
               <span style={{ fontWeight: 600, color: 'var(--success)', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
-                <ShieldCheck size={14} /> Verified Student
+                <ShieldCheck size={14} /> Verified {user?.role || 'User'}
               </span>
             </div>
           </div>

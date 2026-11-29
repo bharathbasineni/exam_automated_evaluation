@@ -52,6 +52,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
                     if (userOptional.isPresent()) {
                         User user = userOptional.get();
+                        if (!user.isActive()) {
+                            SecurityContextHolder.clearContext();
+                            filterChain.doFilter(request, response);
+                            return;
+                        }
                         String roleName = "ROLE_" + user.getRole().name();
                         SimpleGrantedAuthority authority = new SimpleGrantedAuthority(roleName);
 

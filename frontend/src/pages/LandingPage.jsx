@@ -20,16 +20,19 @@ import {
 } from 'lucide-react';
 
 export const LandingPage = () => {
-  const { isAuthenticated, isStudent, isAdmin, login } = useAuth();
+  const { isAuthenticated, isStudent, isFaculty, isAdmin, login } = useAuth();
   const navigate = useNavigate();
 
   const handleQuickLogin = async (role) => {
     try {
       if (role === 'STUDENT') {
-        await login('student@evaluationengine.com', 'password123');
+        await login('student@gmail.com', 'password123');
         navigate('/student');
+      } else if (role === 'FACULTY') {
+        await login('faculty@gmail.com', 'password123');
+        navigate('/faculty');
       } else {
-        await login('admin@evaluationengine.com', 'adminpassword');
+        await login('admin@gmail.com', 'adminpassword');
         navigate('/admin');
       }
     } catch (err) {
@@ -94,9 +97,9 @@ export const LandingPage = () => {
                 variant="primary"
                 size="lg"
                 icon={ArrowRight}
-                onClick={() => navigate(isAdmin ? '/admin' : '/student')}
+                onClick={() => navigate(isAdmin ? '/admin' : isFaculty ? '/faculty' : '/student')}
               >
-                Go to {isAdmin ? 'Faculty Dashboard' : 'Student Dashboard'}
+                Go to {isAdmin ? 'Admin Dashboard' : isFaculty ? 'Faculty Dashboard' : 'Student Dashboard'}
               </Button>
             ) : (
               <>
@@ -107,6 +110,14 @@ export const LandingPage = () => {
                   onClick={() => handleQuickLogin('STUDENT')}
                 >
                   Student Portal
+                </Button>
+                <Button
+                  variant="outline"
+                  size="md"
+                  icon={Layers}
+                  onClick={() => handleQuickLogin('FACULTY')}
+                >
+                  Faculty Portal
                 </Button>
                 <Button
                   variant="secondary"

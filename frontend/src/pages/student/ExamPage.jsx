@@ -11,6 +11,7 @@ import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { Modal } from '../../components/ui/Modal';
 import { Badge } from '../../components/ui/Badge';
+import { StudentBookletUpload } from '../../components/descriptive/StudentBookletUpload';
 import {
   ChevronLeft,
   ChevronRight,
@@ -32,8 +33,12 @@ export const ExamPage = () => {
 
   const [exam, setExam] = useState(null);
   const [questions, setQuestions] = useState([]);
+  const [descriptiveQuestions, setDescriptiveQuestions] = useState([]);
   const [assignment, setAssignment] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [activeSubmissionId, setActiveSubmissionId] = useState(null);
+  // HYBRID: tracks whether the MCQ portion was submitted; booklet upload follows
+  const [hybridMcqSubmitted, setHybridMcqSubmitted] = useState(false);
 
   // Exam session state (100% local frontend state)
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -63,14 +68,33 @@ export const ExamPage = () => {
           return;
         }
         const studentId = user.id;
-        const [examData, questionsData, asgnData] = await Promise.all([
-          examService.getExamById(id),
-          examService.getExamQuestions(id),
+        const examData = await examService.getExamById(id);
+        const isDescriptive = examData?.examType === 'DESCRIPTIVE';
+        const isHybrid = examData?.examType === 'HYBRID';
+        const [questionsData, asgnData] = await Promise.all([
+          isDescriptive
+            ? examService.getDescriptiveQuestions(id, true)
+            : isHybrid
+              ? examService.getExamQuestions(id) // MCQ section for hybrid
+              : examService.getExamQuestions(id),
           assignmentService.getAssignmentByExamAndStudent(id, studentId)
         ]);
+        // For HYBRID, also load the descriptive questions (question-paper view only)
+        let descriptiveQuestionsData = [];
+        if (isHybrid) {
+          try {
+            descriptiveQuestionsData = await examService.getDescriptiveQuestions(id, true);
+          } catch {
+            descriptiveQuestionsData = [];
+          }
+        }
         setExam(examData);
         setQuestions(questionsData);
+        setDescriptiveQuestions(descriptiveQuestionsData);
         setAssignment(asgnData);
+        if (asgnData?.submissionId) {
+          setActiveSubmissionId(asgnData.submissionId);
+        }
       } catch (err) {
         console.error('Error loading examination session', err);
       } finally {
@@ -171,6 +195,7 @@ export const ExamPage = () => {
       if (!submissionId) {
         throw new Error('Failed to initialize submission session with server.');
       }
+      setActiveSubmissionId(submissionId);
 
       // 2. Save answers
       await submissionService.saveAnswers(submissionId, studentId, answers);
@@ -182,7 +207,12 @@ export const ExamPage = () => {
       }
 
       // ONLY show submitted confirmation when backend confirms success
-      setIsSubmitted(true);
+      if (exam?.examType === 'HYBRID') {
+        // For HYBRID: MCQ section done, now show booklet upload
+        setHybridMcqSubmitted(true);
+      } else {
+        setIsSubmitted(true);
+      }
       setIsAutoSubmitted(isAuto);
       setSubmissionError(null);
       setShowSubmitModal(false);
@@ -208,6 +238,12 @@ export const ExamPage = () => {
     if (!isSubmitted) {
       handleSubmitExam(true);
     }
+  };
+
+  const candidateStudentId = String(user?.studentId || user?.identifier || user?.id || 'STD-1');
+
+  const handleBookletUpload = async (file) => {
+    return await submissionService.uploadAnswerSheet(id, candidateStudentId, file, activeSubmissionId);
   };
 
   // Loading state
@@ -414,6 +450,204 @@ export const ExamPage = () => {
         <div className="container" style={{ maxWidth: '1200px' }}>
           {/* Active Exam Mode */}
           {!isSubmitted ? (
+            exam?.examType === 'HYBRID' && hybridMcqSubmitted ? (
+              /* HYBRID: MCQ done → show descriptive question paper + booklet upload */
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
+                <Card style={{ padding: '1.75rem' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.75rem' }}>
+                    <Badge variant="success">MCQ Section Submitted</Badge>
+                    <Badge variant="primary">Descriptive Section</Badge>
+                  </div>
+                  <h2 style={{ fontSize: '1.25rem', fontWeight: 700, marginBottom: '0.25rem' }}>{exam.title}</h2>
+                  <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem', marginBottom: '1.25rem' }}>
+                    Your MCQ answers have been recorded. Now write your answers for the descriptive questions on paper, scan them, and upload below.
+                  </p>
+                  {descriptiveQuestions.length > 0 ? (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+                      {descriptiveQuestions.map((q, idx) => (
+                        <div
+                          key={q.id || idx}
+                          style={{
+                            padding: '1.25rem',
+                            backgroundColor: '#f8fafc',
+                            border: '1px solid var(--border-color, #e2e8f0)',
+                            borderRadius: '8px'
+                          }}
+                        >
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '1rem', marginBottom: '0.5rem' }}>
+                            <div style={{ fontWeight: 700, fontSize: '1rem' }}>Question {q.questionNumber || idx + 1}</div>
+                            <Badge variant="outline">{q.maxMarks} Marks</Badge>
+                          </div>
+                          <div style={{ fontSize: '0.925rem', color: '#334155', lineHeight: 1.6, whiteSpace: 'pre-wrap' }}>
+                            {q.questionText}
+                          </div>
+                          {q.rubricCriteria && q.rubricCriteria.length > 0 && (
+                            <div style={{ paddingTop: '0.5rem', borderTop: '1px dashed #cbd5e1', marginTop: '0.75rem' }}>
+                              <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '0.35rem' }}>
+                                EVALUATION CRITERIA:
+                              </div>
+                              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+                                {q.rubricCriteria.map((r, rIdx) => (
+                                  <span key={r.id || rIdx} style={{ fontSize: '0.75rem', backgroundColor: '#e2e8f0', color: '#334155', padding: '0.2rem 0.5rem', borderRadius: '4px' }}>
+                                    {r.criterionName} ({r.allocatedPoints} pts)
+                                  </span>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem' }}>No descriptive questions are configured for this exam.</p>
+                  )}
+                </Card>
+                <Card style={{ padding: '1.75rem' }}>
+                  <h3 style={{ margin: '0 0 1rem 0', fontSize: '1.2rem', fontWeight: 700 }}>Upload Scanned Answer Booklet</h3>
+                  <StudentBookletUpload
+                    examId={exam.id}
+                    studentId={candidateStudentId}
+                    submissionId={activeSubmissionId}
+                    handleBookletUpload={handleBookletUpload}
+                    disabled={isSubmitted}
+                    onSubmissionComplete={(doc) => {
+                      setSubmissionSummary({
+                        answeredCount: questions.length,
+                        unansweredCount: 0,
+                        timeSpentSeconds: Math.floor((Date.now() - startTimeRef.current) / 1000)
+                      });
+                      setIsSubmitted(true);
+                    }}
+                  />
+                </Card>
+              </div>
+            ) : exam?.examType === 'DESCRIPTIVE' ? (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
+                {/* Question Paper Section */}
+                <Card style={{ padding: '1.75rem' }}>
+                  <div
+                    style={{
+                      display: 'flex',
+                      flexWrap: 'wrap',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      gap: '1rem',
+                      marginBottom: '1.5rem',
+                      paddingBottom: '1rem',
+                      borderBottom: '1px solid var(--border-color, #e2e8f0)'
+                    }}
+                  >
+                    <div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.25rem' }}>
+                        <Badge variant="primary">Descriptive Examination</Badge>
+                        <Badge variant="outline">{exam.subject || 'Core Subject'}</Badge>
+                      </div>
+                      <h2 style={{ fontSize: '1.35rem', fontWeight: 700, margin: '0.25rem 0' }}>
+                        {exam.title}
+                      </h2>
+                      <p style={{ margin: 0, color: 'var(--text-muted, #64748b)', fontSize: '0.875rem' }}>
+                        Write your handwritten solutions clearly on answer sheets, scan them, and upload your booklet below.
+                      </p>
+                    </div>
+                    <div style={{ textAlign: 'right' }}>
+                      <div style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--primary, #2563eb)' }}>
+                        {exam.totalMarks || 100} Marks
+                      </div>
+                      <div style={{ fontSize: '0.75rem', color: 'var(--text-muted, #64748b)' }}>
+                        {questions.length} Questions Total
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* List of Descriptive Questions */}
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+                    {questions.map((q, idx) => (
+                      <div
+                        key={q.id || idx}
+                        style={{
+                          padding: '1.25rem',
+                          backgroundColor: '#f8fafc',
+                          border: '1px solid var(--border-color, #e2e8f0)',
+                          borderRadius: '8px'
+                        }}
+                      >
+                        <div
+                          style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'flex-start',
+                            gap: '1rem',
+                            marginBottom: '0.5rem'
+                          }}
+                        >
+                          <div style={{ fontWeight: 700, fontSize: '1rem', color: 'var(--text-main, #1e293b)' }}>
+                            Question {q.questionNumber || idx + 1}
+                          </div>
+                          <Badge variant="outline">{q.maxMarks} Marks</Badge>
+                        </div>
+                        <div
+                          style={{
+                            fontSize: '0.925rem',
+                            color: '#334155',
+                            lineHeight: 1.6,
+                            whiteSpace: 'pre-wrap',
+                            marginBottom: '0.75rem'
+                          }}
+                        >
+                          {q.questionText}
+                        </div>
+
+                        {q.rubricCriteria && q.rubricCriteria.length > 0 && (
+                          <div style={{ paddingTop: '0.5rem', borderTop: '1px dashed #cbd5e1' }}>
+                            <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted, #64748b)', marginBottom: '0.35rem' }}>
+                              EVALUATION RUBRIC CRITERIA:
+                            </div>
+                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+                              {q.rubricCriteria.map((r, rIdx) => (
+                                <span
+                                  key={r.id || rIdx}
+                                  style={{
+                                    fontSize: '0.75rem',
+                                    backgroundColor: '#e2e8f0',
+                                    color: '#334155',
+                                    padding: '0.2rem 0.5rem',
+                                    borderRadius: '4px'
+                                  }}
+                                >
+                                  {r.criterionName} ({r.allocatedPoints} pts)
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </Card>
+
+                {/* Upload Answer Booklet */}
+                <Card style={{ padding: '1.75rem' }}>
+                  <h3 style={{ margin: '0 0 1rem 0', fontSize: '1.2rem', fontWeight: 700 }}>
+                    Upload Scanned Solution Booklet
+                  </h3>
+                  <StudentBookletUpload
+                    examId={exam.id}
+                    studentId={candidateStudentId}
+                    submissionId={activeSubmissionId}
+                    handleBookletUpload={handleBookletUpload}
+                    disabled={isSubmitted}
+                    onSubmissionComplete={(doc) => {
+                      setSubmissionSummary({
+                        answeredCount: questions.length,
+                        unansweredCount: 0,
+                        timeSpentSeconds: Math.floor((Date.now() - startTimeRef.current) / 1000)
+                      });
+                      setIsSubmitted(true);
+                    }}
+                  />
+                </Card>
+              </div>
+            ) : (
             <div className="exam-interface-grid">
               {/* Left Column: Active Question & Bottom Navigation */}
               <div>
@@ -511,6 +745,7 @@ export const ExamPage = () => {
                 </Card>
               </div>
             </div>
+            )
           ) : submissionError ? (
             /* 3a. Submission Failure / Retry View */
             <div style={{ display: 'flex', justifyContent: 'center', paddingTop: '1rem' }}>

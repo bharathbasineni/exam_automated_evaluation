@@ -136,12 +136,10 @@ export const assignmentService = {
   },
 
   /**
-   * Remove assignment (client helper).
+   * Remove assignment via DELETE /api/assignments/{assignmentId}.
    */
   async removeAssignment(assignmentId) {
-    // Backend assignments do not have a dedicated delete endpoint in the contract.
-    // We provide a safe client-side acknowledgement.
-    console.info(`[assignmentService] Assignment ${assignmentId} marked for removal.`);
-    return true;
+    const response = await apiClient.delete(`/api/assignments/${assignmentId}`);
+    return response.data || { success: true, id: assignmentId };
   }
 };

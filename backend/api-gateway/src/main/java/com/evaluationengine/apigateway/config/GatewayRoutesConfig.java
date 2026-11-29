@@ -16,6 +16,10 @@ public class GatewayRoutesConfig {
                         .path("/api/auth/**")
                         .filters(f -> f.dedupeResponseHeader("Access-Control-Allow-Origin Access-Control-Allow-Credentials", "RETAIN_FIRST"))
                         .uri("lb://AUTH-SERVICE"))
+                .route("auth-service-users-route", r -> r
+                        .path("/api/users/**")
+                        .filters(f -> f.dedupeResponseHeader("Access-Control-Allow-Origin Access-Control-Allow-Credentials", "RETAIN_FIRST"))
+                        .uri("lb://AUTH-SERVICE"))
 
                 // Exam Service Routes (Exams, Questions, Assignments)
                 .route("exam-service-exams-route", r -> r
@@ -42,6 +46,12 @@ public class GatewayRoutesConfig {
                         .path("/api/evaluations/**")
                         .filters(f -> f.dedupeResponseHeader("Access-Control-Allow-Origin Access-Control-Allow-Credentials", "RETAIN_FIRST"))
                         .uri("lb://EVALUATION-SERVICE"))
+
+                // AI Service Route
+                .route("ai-service-route", r -> r
+                        .path("/api/ai/**")
+                        .filters(f -> f.dedupeResponseHeader("Access-Control-Allow-Origin Access-Control-Allow-Credentials", "RETAIN_FIRST"))
+                        .uri("lb://AI-SERVICE"))
                 .build();
     } 
 }

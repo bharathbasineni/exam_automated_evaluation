@@ -34,7 +34,8 @@ const apiClient = axios.create({
 apiClient.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem('evaluationengine_token') || localStorage.getItem('eduassess_token');
-    if (token) {
+    // Only attach token if not already present on request headers
+    if (token && !config.headers['Authorization']) {
       config.headers['Authorization'] = `Bearer ${token}`;
     }
     return config;
@@ -42,12 +43,14 @@ apiClient.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
-// Response Interceptor: Handle 401 Unauthorized, Token Expiration, and Gateway Errors
+// Response Interceptor: Handle 401 Unauthorized, 403 Forbidden, and extract rich backend errors
 apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response && error.response.status === 401) {
-      console.warn('[API Interceptor] 401 Unauthorized - Session expired or invalid. Clearing credentials.');
+    const status = error.response?.status;
+
+    if (status === 401) {
+      console.warn('[API Interceptor] 401 Unauthorized - Session expired or invalid.');
       localStorage.removeItem('evaluationengine_token');
       localStorage.removeItem('evaluationengine_user');
       localStorage.removeItem('eduassess_token');
@@ -62,15 +65,19 @@ apiClient.interceptors.response.use(
       ) {
         window.location.href = '/login';
       }
+    } else if (status === 403) {
+      console.warn('[API Interceptor] 403 Forbidden - Insufficient permissions for requested resource.');
     }
 
-    // Enhance error object with server-provided error message if present
-    const serverMessage =
+    // Extract exact backend error message
+    const backendMessage =
       error.response?.data?.message ||
       error.response?.data?.error ||
-      error.message;
-    if (serverMessage && error.response?.data) {
-      error.serverMessage = serverMessage;
+      (typeof error.response?.data === 'string' ? error.response.data : null);
+
+    if (backendMessage) {
+      error.serverMessage = backendMessage;
+      error.message = backendMessage;
     }
 
     return Promise.reject(error);

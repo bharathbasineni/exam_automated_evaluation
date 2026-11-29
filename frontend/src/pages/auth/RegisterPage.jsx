@@ -26,8 +26,7 @@ export const RegisterPage = () => {
   const [serverError, setServerError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const [accountType, setAccountType] = useState('STUDENT');
-  const { register, registerFaculty } = useAuth();
+  const { register } = useAuth();
   const navigate = useNavigate();
 
   // Password strength calculation
@@ -62,7 +61,7 @@ export const RegisterPage = () => {
       }
       case 'studentId': {
         const trimmed = (value || '').trim();
-        const idLabel = accountType === 'FACULTY' ? 'Faculty ID Number' : 'Student ID Number';
+        const idLabel = 'Student ID Number';
         if (!trimmed) {
           return `Please enter your ${idLabel}.`;
         }
@@ -170,41 +169,22 @@ export const RegisterPage = () => {
 
     setLoading(true);
     try {
-      if (accountType === 'FACULTY') {
-        await registerFaculty({
-          name: formData.name.trim(),
-          studentId: formData.studentId.trim(),
-          department: formData.department.trim(),
-          email: formData.email.trim().toLowerCase(),
-          password: formData.password,
-          confirmPassword: formData.confirmPassword,
-          role: 'FACULTY'
-        });
-        navigate('/login', {
-          state: {
-            registeredEmail: formData.email.trim().toLowerCase(),
-            successMessage: 'Faculty account created successfully! Please sign in with your credentials.'
-          },
-          replace: true
-        });
-      } else {
-        await register({
-          name: formData.name.trim(),
-          studentId: formData.studentId.trim(),
-          department: formData.department.trim(),
-          email: formData.email.trim().toLowerCase(),
-          password: formData.password,
-          confirmPassword: formData.confirmPassword,
-          role: 'STUDENT'
-        });
-        navigate('/login', {
-          state: {
-            registeredEmail: formData.email.trim().toLowerCase(),
-            successMessage: 'Account created successfully! Please sign in with your credentials.'
-          },
-          replace: true
-        });
-      }
+      await register({
+        name: formData.name.trim(),
+        studentId: formData.studentId.trim(),
+        department: formData.department.trim(),
+        email: formData.email.trim().toLowerCase(),
+        password: formData.password,
+        confirmPassword: formData.confirmPassword,
+        role: 'STUDENT'
+      });
+      navigate('/login', {
+        state: {
+          registeredEmail: formData.email.trim().toLowerCase(),
+          successMessage: 'Student account created successfully! Please sign in with your credentials.'
+        },
+        replace: true
+      });
     } catch (err) {
       const msg = err.message || 'Registration failed. Please try again.';
       setServerError(msg);
@@ -271,65 +251,37 @@ export const RegisterPage = () => {
           )}
 
           <form onSubmit={handleSubmit} noValidate>
-            {/* Account Type Selector */}
-            <div className="form-group" style={{ marginBottom: '1.25rem' }}>
-              <label className="form-label" style={{ marginBottom: '0.5rem' }}>
-                Account Type
-              </label>
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: '1fr 1fr',
-                  gap: '0.5rem',
-                  padding: '0.25rem',
-                  backgroundColor: 'var(--bg-subtle, #f1f5f9)',
-                  borderRadius: 'var(--radius-md, 8px)',
-                  border: '1px solid var(--border)'
-                }}
-              >
-                <button
-                  type="button"
-                  id="account-type-student"
-                  onClick={() => setAccountType('STUDENT')}
+            {/* Student Registration Notice */}
+            <div
+              style={{
+                marginBottom: '1.25rem',
+                padding: '0.75rem 1rem',
+                backgroundColor: 'var(--bg-subtle, #f8fafc)',
+                borderRadius: 'var(--radius-md, 8px)',
+                border: '1px solid var(--border)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '0.35rem'
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <span
                   style={{
-                    padding: '0.5rem 0.75rem',
-                    borderRadius: '6px',
-                    border: 'none',
-                    fontSize: '0.8125rem',
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                    transition: 'all 0.15s ease',
-                    backgroundColor: accountType === 'STUDENT' ? 'var(--card-bg, #ffffff)' : 'transparent',
-                    color: accountType === 'STUDENT' ? 'var(--primary)' : 'var(--text-secondary)',
-                    boxShadow: accountType === 'STUDENT' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none'
+                    fontSize: '0.75rem',
+                    fontWeight: 700,
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.05em',
+                    color: 'var(--primary)',
+                    backgroundColor: 'rgba(37, 99, 235, 0.08)',
+                    padding: '0.15rem 0.5rem',
+                    borderRadius: '4px'
                   }}
                 >
-                  Student
-                </button>
-                <button
-                  type="button"
-                  id="account-type-faculty"
-                  onClick={() => setAccountType('FACULTY')}
-                  style={{
-                    padding: '0.5rem 0.75rem',
-                    borderRadius: '6px',
-                    border: 'none',
-                    fontSize: '0.8125rem',
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                    transition: 'all 0.15s ease',
-                    backgroundColor: accountType === 'FACULTY' ? 'var(--card-bg, #ffffff)' : 'transparent',
-                    color: accountType === 'FACULTY' ? 'var(--primary)' : 'var(--text-secondary)',
-                    boxShadow: accountType === 'FACULTY' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none'
-                  }}
-                >
-                  Faculty
-                </button>
+                  Student Account Registration
+                </span>
               </div>
-              <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.35rem', display: 'block' }}>
-                {accountType === 'FACULTY'
-                  ? 'Faculty accounts receive full management access to create and manage exams, questions, and evaluations.'
-                  : 'Student accounts have access to take assigned exams and view results.'}
+              <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', lineHeight: 1.4 }}>
+                Faculty accounts are provisioned exclusively by system administrators. Contact your institution's administration if you require faculty privileges.
               </span>
             </div>
 
@@ -353,10 +305,10 @@ export const RegisterPage = () => {
               {errors.name && <span className="form-error">{errors.name}</span>}
             </div>
 
-            {/* 2. Student ID Number / Faculty ID Number */}
+            {/* 2. Student ID Number */}
             <div className="form-group">
               <label className="form-label" htmlFor="register-studentid">
-                {accountType === 'FACULTY' ? 'Faculty ID Number' : 'Student ID Number'}
+                Student ID Number
               </label>
               <input
                 id="register-studentid"
@@ -364,7 +316,7 @@ export const RegisterPage = () => {
                 name="studentId"
                 autoComplete="off"
                 value={formData.studentId}
-                placeholder={accountType === 'FACULTY' ? 'e.g., FAC-10293 or EE-FAC-012' : 'e.g., 24CS001 or STU-2024-055'}
+                placeholder="e.g., 24CS001 or STU-2024-055"
                 onChange={handleChange}
                 onBlur={() => handleBlur('studentId')}
                 className="form-input"
@@ -551,7 +503,7 @@ export const RegisterPage = () => {
               loading={loading}
               style={{ width: '100%', marginTop: '0.5rem' }}
             >
-              {accountType === 'FACULTY' ? 'Create Faculty Account' : 'Create Account'}
+              Create Student Account
             </Button>
           </form>
 

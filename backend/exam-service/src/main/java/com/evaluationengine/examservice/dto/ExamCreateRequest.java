@@ -27,6 +27,8 @@ public class ExamCreateRequest {
     @Positive(message = "Creator user ID must be positive")
     private Long createdByUserId;
 
+    private com.evaluationengine.examservice.entity.ExamType examType = com.evaluationengine.examservice.entity.ExamType.MCQ;
+
     public ExamCreateRequest() {
     }
 
@@ -76,5 +78,13 @@ public class ExamCreateRequest {
 
     public void setCreatedByUserId(Long createdByUserId) {
         this.createdByUserId = createdByUserId;
+    }
+
+    public com.evaluationengine.examservice.entity.ExamType getExamType() {
+        return examType;
+    }
+
+    public void setExamType(com.evaluationengine.examservice.entity.ExamType examType) {
+        this.examType = examType != null ? examType : com.evaluationengine.examservice.entity.ExamType.MCQ;
     }
 }

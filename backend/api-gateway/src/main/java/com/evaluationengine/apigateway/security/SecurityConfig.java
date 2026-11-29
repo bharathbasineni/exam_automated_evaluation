@@ -10,11 +10,15 @@ import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.NimbusReactiveJwtDecoder;
 import org.springframework.security.oauth2.jwt.ReactiveJwtDecoder;
 import org.springframework.security.web.server.SecurityWebFilterChain;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.reactive.CorsConfigurationSource;
+import org.springframework.web.cors.reactive.UrlBasedCorsConfigurationSource;
 
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
+import java.util.List;
 
 /**
  * Reactive Spring Security configuration for API Gateway.
@@ -39,26 +43,37 @@ public class SecurityConfig {
     @Bean
     public SecurityWebFilterChain securityWebFilterChain(ServerHttpSecurity http) {
         http
+                .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .csrf(ServerHttpSecurity.CsrfSpec::disable)
                 .httpBasic(ServerHttpSecurity.HttpBasicSpec::disable)
                 .formLogin(ServerHttpSecurity.FormLoginSpec::disable)
                 .authorizeExchange(exchanges -> exchanges
                         // Allow CORS preflight requests
                         .pathMatchers(HttpMethod.OPTIONS).permitAll()
-                        // Public authentication routes
-                        .pathMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/register", "/api/auth/register-faculty", "/api/auth/faculty/register", "/api/auth/provision-faculty").permitAll()
+                        // Public authentication routes (students register publicly; login is public)
+                        .pathMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/register").permitAll()
+                        // Restricted faculty registration endpoints (ADMIN only)
+                        .pathMatchers(HttpMethod.POST, "/api/auth/register-faculty", "/api/auth/faculty/register", "/api/auth/provision-faculty").hasAuthority("ROLE_ADMIN")
                         // Actuator monitoring endpoints
                         .pathMatchers("/actuator/**").permitAll()
-                        // Protected user identity route
+                        // Protected user identity and user management routes
                         .pathMatchers("/api/auth/me").authenticated()
+                        .pathMatchers("/api/users/**").authenticated()
                         // Block internal question metadata endpoint from public gateway access
                         .pathMatchers("/api/questions/exam/*/metadata", "/api/questions/*/metadata").denyAll()
-                        // Protected Exam, Question, Assignment routes
-                        .pathMatchers("/api/exams/**", "/api/questions/**", "/api/assignments/**").authenticated()
+                        // Faculty/Admin-only assignment management and exam listing
+                        .pathMatchers(HttpMethod.POST, "/api/assignments", "/api/assignments/**").hasAnyAuthority("ROLE_FACULTY", "ROLE_ADMIN")
+                        .pathMatchers(HttpMethod.GET, "/api/assignments/exam/**").hasAnyAuthority("ROLE_FACULTY", "ROLE_ADMIN")
+                        // Other Assignment routes (e.g. /api/assignments/student/**, /api/assignments/{id}) accessible by authenticated users
+                        .pathMatchers("/api/assignments/**").authenticated()
+                        // Protected Exam, Question routes
+                        .pathMatchers("/api/exams/**", "/api/questions/**").authenticated()
                         // Protected Submission routes
                         .pathMatchers("/api/submissions/**").authenticated()
                         // Protected Evaluation routes
                         .pathMatchers("/api/evaluations/**").authenticated()
+                        // Protected AI routes
+                        .pathMatchers("/api/ai/**").authenticated()
                         // All other routes require authentication
                         .anyExchange().authenticated()
                 )
@@ -74,6 +89,20 @@ public class SecurityConfig {
                 );
 
         return http.build();
+    }
+
+    @Bean
+    public CorsConfigurationSource corsConfigurationSource() {
+        CorsConfiguration config = new CorsConfiguration();
+        config.setAllowedOrigins(List.of("http://localhost:5173", "http://localhost:5174"));
+        config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
+        config.setAllowedHeaders(List.of("*"));
+        config.setAllowCredentials(true);
+        config.setMaxAge(3600L);
+
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/**", config);
+        return source;
     }
 
     @Bean

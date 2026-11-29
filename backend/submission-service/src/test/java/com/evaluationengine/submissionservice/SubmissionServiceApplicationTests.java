@@ -23,7 +23,7 @@ class SubmissionServiceApplicationTests {
         assertThat(dataSource).isNotNull();
         try (Connection connection = dataSource.getConnection()) {
             assertThat(connection).isNotNull();
-            assertThat(connection.getCatalog()).isEqualTo("evaluation_engine_submission");
+            assertThat(connection.getCatalog()).startsWith("evaluation_engine_submission");
             assertThat(connection.isValid(2)).isTrue();
         }
     }

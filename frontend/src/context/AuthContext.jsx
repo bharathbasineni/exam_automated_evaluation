@@ -43,14 +43,30 @@ export const AuthProvider = ({ children }) => {
     setToken(null);
   };
 
+  const hasRole = (roles) => {
+    if (!user || !user.role) return false;
+    if (!roles) return false;
+    if (Array.isArray(roles)) {
+      return roles.includes(user.role);
+    }
+    return user.role === roles;
+  };
+
+  const isStudent = user?.role === 'STUDENT';
+  const isFaculty = user?.role === 'FACULTY';
+  const isAdmin = user?.role === 'ADMIN';
+
   const value = {
     user,
     token,
     role: user?.role || null,
     isAuthenticated: !!user,
-    isStudent: user?.role === 'STUDENT',
-    isAdmin: user?.role === 'ADMIN' || user?.role === 'FACULTY',
-    isFaculty: user?.role === 'FACULTY',
+    isStudent,
+    isFaculty,
+    isAdmin,
+    // Management helper for components that support both staff roles
+    isManagement: isFaculty || isAdmin,
+    hasRole,
     login,
     register,
     registerFaculty,

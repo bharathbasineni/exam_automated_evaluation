@@ -13,6 +13,7 @@ public class ExamResponse {
     private Integer durationMinutes;
     private Integer totalMarks;
     private ExamStatus status;
+    private com.evaluationengine.examservice.entity.ExamType examType;
     private Long createdByUserId;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
@@ -23,12 +24,19 @@ public class ExamResponse {
     public ExamResponse(Long id, String title, String description, Integer durationMinutes,
                         Integer totalMarks, ExamStatus status, Long createdByUserId,
                         LocalDateTime createdAt, LocalDateTime updatedAt) {
+        this(id, title, description, durationMinutes, totalMarks, status, com.evaluationengine.examservice.entity.ExamType.MCQ, createdByUserId, createdAt, updatedAt);
+    }
+
+    public ExamResponse(Long id, String title, String description, Integer durationMinutes,
+                        Integer totalMarks, ExamStatus status, com.evaluationengine.examservice.entity.ExamType examType, Long createdByUserId,
+                        LocalDateTime createdAt, LocalDateTime updatedAt) {
         this.id = id;
         this.title = title;
         this.description = description;
         this.durationMinutes = durationMinutes;
         this.totalMarks = totalMarks;
         this.status = status;
+        this.examType = examType != null ? examType : com.evaluationengine.examservice.entity.ExamType.MCQ;
         this.createdByUserId = createdByUserId;
         this.createdAt = createdAt;
         this.updatedAt = updatedAt;
@@ -38,7 +46,7 @@ public class ExamResponse {
         if (exam == null) {
             return null;
         }
-        return new ExamResponse(
+        ExamResponse response = new ExamResponse(
                 exam.getId(),
                 exam.getTitle(),
                 exam.getDescription(),
@@ -49,6 +57,8 @@ public class ExamResponse {
                 exam.getCreatedAt(),
                 exam.getUpdatedAt()
         );
+        response.setExamType(exam.getExamType());
+        return response;
     }
 
     public Long getId() {
@@ -121,5 +131,13 @@ public class ExamResponse {
 
     public void setUpdatedAt(LocalDateTime updatedAt) {
         this.updatedAt = updatedAt;
+    }
+
+    public com.evaluationengine.examservice.entity.ExamType getExamType() {
+        return examType;
+    }
+
+    public void setExamType(com.evaluationengine.examservice.entity.ExamType examType) {
+        this.examType = examType;
     }
 }

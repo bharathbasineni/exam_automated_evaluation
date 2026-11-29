@@ -59,14 +59,23 @@ export const LoginPage = () => {
     try {
       const data = await login(email, password);
       const from = location.state?.from?.pathname;
-      const isManagementRole = data.user.role === 'ADMIN' || data.user.role === 'FACULTY';
-      let destination = isManagementRole ? '/admin' : '/student';
-      if (
-        from &&
-        ((isManagementRole && from.startsWith('/admin')) ||
-          (data.user.role === 'STUDENT' && from.startsWith('/student')))
-      ) {
-        destination = from;
+      const role = data.user?.role;
+      let defaultDestination = '/student';
+      if (role === 'FACULTY') {
+        defaultDestination = '/faculty';
+      } else if (role === 'ADMIN') {
+        defaultDestination = '/admin';
+      }
+
+      let destination = defaultDestination;
+      if (from) {
+        if (role === 'ADMIN' && (from.startsWith('/admin') || from.startsWith('/faculty') || from.startsWith('/student/result'))) {
+          destination = from;
+        } else if (role === 'FACULTY' && (from.startsWith('/faculty') || from.startsWith('/student/result'))) {
+          destination = from;
+        } else if (role === 'STUDENT' && from.startsWith('/student')) {
+          destination = from;
+        }
       }
       navigate(destination, { replace: true });
     } catch (err) {
@@ -78,10 +87,13 @@ export const LoginPage = () => {
 
   const fillCredentials = (role) => {
     if (role === 'STUDENT') {
-      setEmail('student@evaluationengine.com');
+      setEmail('student@gmail.com');
+      setPassword('password123');
+    } else if (role === 'FACULTY') {
+      setEmail('faculty@gmail.com');
       setPassword('password123');
     } else {
-      setEmail('admin@evaluationengine.com');
+      setEmail('admin@gmail.com');
       setPassword('adminpassword');
     }
     setErrors({});
@@ -327,6 +339,14 @@ export const LoginPage = () => {
               style={{ height: '26px', padding: '0 0.5rem', fontSize: '0.725rem' }}
             >
               Student
+            </button>
+            <button
+              type="button"
+              onClick={() => fillCredentials('FACULTY')}
+              className="btn btn-secondary btn-sm"
+              style={{ height: '26px', padding: '0 0.5rem', fontSize: '0.725rem' }}
+            >
+              Faculty
             </button>
             <button
               type="button"

@@ -14,11 +14,17 @@ public class UserResponse {
     private Role role;
     private String department;
     private LocalDateTime createdAt;
+    private String status;
+    private Long createdByUserId;
 
     public UserResponse() {
     }
 
     public UserResponse(Long id, String studentId, String name, String email, Role role, String department, LocalDateTime createdAt) {
+        this(id, studentId, name, email, role, department, createdAt, "ACTIVE", null);
+    }
+
+    public UserResponse(Long id, String studentId, String name, String email, Role role, String department, LocalDateTime createdAt, String status, Long createdByUserId) {
         this.id = id;
         this.studentId = studentId;
         this.name = name;
@@ -26,6 +32,8 @@ public class UserResponse {
         this.role = role;
         this.department = department;
         this.createdAt = createdAt;
+        this.status = status;
+        this.createdByUserId = createdByUserId;
     }
 
     public static UserResponse fromUser(User user) {
@@ -39,7 +47,9 @@ public class UserResponse {
                 user.getEmail(),
                 user.getRole(),
                 user.getDepartment(),
-                user.getCreatedAt()
+                user.getCreatedAt(),
+                user.getStatus() != null ? user.getStatus() : "ACTIVE",
+                user.getCreatedByUserId()
         );
     }
 
@@ -97,5 +107,21 @@ public class UserResponse {
 
     public void setCreatedAt(LocalDateTime createdAt) {
         this.createdAt = createdAt;
+    }
+
+    public String getStatus() {
+        return status;
+    }
+
+    public void setStatus(String status) {
+        this.status = status;
+    }
+
+    public Long getCreatedByUserId() {
+        return createdByUserId;
+    }
+
+    public void setCreatedByUserId(Long createdByUserId) {
+        this.createdByUserId = createdByUserId;
     }
 }

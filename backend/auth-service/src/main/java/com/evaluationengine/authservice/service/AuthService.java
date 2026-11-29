@@ -102,6 +102,10 @@ public class AuthService {
             throw new BadCredentialsException("Invalid email or password");
         }
 
+        if (!user.isActive()) {
+            throw new org.springframework.security.authentication.DisabledException("Your account has been deactivated. Please contact an administrator.");
+        }
+
         String token = jwtService.generateToken(user);
         return new AuthResponse(token, "Bearer", UserResponse.fromUser(user));
     }

@@ -1,10 +1,17 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { Badge } from '../ui/Badge';
+import { LogOut } from 'lucide-react';
 
 export const Navbar = () => {
-  const { user, isAuthenticated, isStudent, isAdmin } = useAuth();
+  const { user, isAuthenticated, isStudent, isFaculty, isAdmin, logout } = useAuth();
+  const navigate = useNavigate();
+
+  const handleLogout = () => {
+    logout();
+    navigate('/login');
+  };
 
   return (
     <header
@@ -59,6 +66,41 @@ export const Navbar = () => {
                 </nav>
               )}
 
+              {isFaculty && (
+                <nav style={{ display: 'flex', alignItems: 'center', gap: '0.875rem' }}>
+                  <Link
+                    to="/faculty"
+                    style={{ fontSize: '0.8125rem', fontWeight: 600, color: 'var(--text-primary)' }}
+                  >
+                    Dashboard
+                  </Link>
+                  <Link
+                    to="/faculty/exams"
+                    style={{ fontSize: '0.8125rem', fontWeight: 500, color: 'var(--text-secondary)' }}
+                  >
+                    Exams
+                  </Link>
+                  <Link
+                    to="/faculty/questions"
+                    style={{ fontSize: '0.8125rem', fontWeight: 500, color: 'var(--text-secondary)' }}
+                  >
+                    Question Bank
+                  </Link>
+                  <Link
+                    to="/faculty/assignments"
+                    style={{ fontSize: '0.8125rem', fontWeight: 500, color: 'var(--text-secondary)' }}
+                  >
+                    Assignments
+                  </Link>
+                  <Link
+                    to="/faculty/results"
+                    style={{ fontSize: '0.8125rem', fontWeight: 500, color: 'var(--text-secondary)' }}
+                  >
+                    Results
+                  </Link>
+                </nav>
+              )}
+
               {isAdmin && (
                 <nav style={{ display: 'flex', alignItems: 'center', gap: '0.875rem' }}>
                   <Link
@@ -68,22 +110,16 @@ export const Navbar = () => {
                     Dashboard
                   </Link>
                   <Link
+                    to="/admin/users"
+                    style={{ fontSize: '0.8125rem', fontWeight: 500, color: 'var(--text-secondary)' }}
+                  >
+                    Users
+                  </Link>
+                  <Link
                     to="/admin/exams"
                     style={{ fontSize: '0.8125rem', fontWeight: 500, color: 'var(--text-secondary)' }}
                   >
                     Exams
-                  </Link>
-                  <Link
-                    to="/admin/questions"
-                    style={{ fontSize: '0.8125rem', fontWeight: 500, color: 'var(--text-secondary)' }}
-                  >
-                    Question Bank
-                  </Link>
-                  <Link
-                    to="/admin/students"
-                    style={{ fontSize: '0.8125rem', fontWeight: 500, color: 'var(--text-secondary)' }}
-                  >
-                    Students
                   </Link>
                   <Link
                     to="/admin/submissions"
@@ -112,16 +148,33 @@ export const Navbar = () => {
               >
                 <div style={{ textAlign: 'right', display: 'flex', flexDirection: 'column' }}>
                   <span style={{ fontSize: '0.8125rem', fontWeight: 600, color: 'var(--text-primary)' }}>
-                    {user?.name || user?.role || 'User'}
+                    {user?.name || (isAdmin ? 'Admin' : isFaculty ? 'Faculty' : 'Student')}
                   </span>
                   <span style={{ fontSize: '0.675rem', color: 'var(--text-muted)' }}>
                     {user?.email || (user?.role ? `${user.role} Portal` : 'Portal')}
                   </span>
                 </div>
 
-                <Badge variant="primary">
-                  {user?.role || (isAdmin ? 'ADMIN' : 'STUDENT')}
+                <Badge variant={isAdmin ? 'danger' : isFaculty ? 'warning' : 'primary'}>
+                  {user?.role || (isAdmin ? 'ADMIN' : isFaculty ? 'FACULTY' : 'STUDENT')}
                 </Badge>
+
+                <button
+                  onClick={handleLogout}
+                  className="btn btn-ghost btn-sm"
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.35rem',
+                    color: 'var(--danger)',
+                    fontSize: '0.75rem',
+                    padding: '0.35rem 0.5rem'
+                  }}
+                  title="Log out of application"
+                >
+                  <LogOut size={14} />
+                  <span>Logout</span>
+                </button>
               </div>
             </>
           ) : (

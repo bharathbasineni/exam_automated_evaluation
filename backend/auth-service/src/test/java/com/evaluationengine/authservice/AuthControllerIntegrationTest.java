@@ -257,6 +257,7 @@ class AuthControllerIntegrationTest {
     @Test
     @DisplayName("POST /api/auth/register with valid Gmail addresses should return 201 Created")
     void testRegisterValidGmailExamples() throws Exception {
+        userRepository.findByEmail("student@gmail.com").ifPresent(userRepository::delete);
         // student@gmail.com
         Map<String, Object> stuBody = Map.of(
                 "name", "Student User",
@@ -537,8 +538,32 @@ class AuthControllerIntegrationTest {
                 .andExpect(jsonPath("$.status", is(401)));
     }
 
+    private String getAdminToken() {
+        User admin = userRepository.findByEmail("admin@gmail.com")
+                .orElseGet(() -> userRepository.save(new User("ADM-001", "Admin", "admin@gmail.com", passwordEncoder.encode("adminPass123"), Role.ADMIN, "Administration")));
+        return jwtService.generateToken(admin);
+    }
+
     @Test
-    @DisplayName("POST /api/auth/register-faculty should create faculty with FACULTY role and Gmail")
+    @DisplayName("POST /api/auth/register-faculty without admin token should be rejected")
+    void testRegisterFacultyWithoutTokenRejected() throws Exception {
+        Map<String, Object> body = Map.of(
+                "name", "Dr Sharma",
+                "facultyId", "FAC-2024-001",
+                "department", "Computer Science",
+                "email", "faculty.sharma@gmail.com",
+                "password", "facultyPass123",
+                "confirmPassword", "facultyPass123"
+        );
+
+        mockMvc.perform(post("/api/auth/register-faculty")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(body)))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("POST /api/auth/register-faculty should create faculty with FACULTY role and Gmail when called by ADMIN")
     void testRegisterFacultySuccess() throws Exception {
         Map<String, Object> body = Map.of(
                 "name", "Dr Sharma",
@@ -550,6 +575,7 @@ class AuthControllerIntegrationTest {
         );
 
         mockMvc.perform(post("/api/auth/register-faculty")
+                        .header("Authorization", "Bearer " + getAdminToken())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(body)))
                 .andExpect(status().isCreated())
@@ -596,6 +622,7 @@ class AuthControllerIntegrationTest {
         );
 
         mockMvc.perform(post("/api/auth/register-faculty")
+                        .header("Authorization", "Bearer " + getAdminToken())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(body)))
                 .andExpect(status().isBadRequest())
@@ -620,6 +647,7 @@ class AuthControllerIntegrationTest {
         );
 
         mockMvc.perform(post("/api/auth/register-faculty")
+                        .header("Authorization", "Bearer " + getAdminToken())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(body)))
                 .andExpect(status().isConflict())

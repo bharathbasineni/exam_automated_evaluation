@@ -86,14 +86,23 @@ class GatewaySecurityTest {
     }
 
     @Test
-    @DisplayName("A2. Public faculty registration route does not require JWT")
-    void testPublicFacultyRegistrationWithoutJwt() {
+    @DisplayName("A2. Faculty registration route requires ADMIN authentication and rejects unauthenticated requests")
+    void testFacultyRegistrationRequiresAuth() {
         webTestClient.post()
                 .uri("/api/auth/register-faculty")
                 .contentType(MediaType.APPLICATION_JSON)
                 .bodyValue("{\"email\":\"faculty@test.com\",\"password\":\"Pass123!\"}")
                 .exchange()
-                .expectStatus().is5xxServerError(); // Routed to lb://AUTH-SERVICE, not rejected with 401
+                .expectStatus().isUnauthorized();
+    }
+
+    @Test
+    @DisplayName("A3. User management route requires authentication")
+    void testUserManagementRequiresAuth() {
+        webTestClient.get()
+                .uri("/api/users")
+                .exchange()
+                .expectStatus().isUnauthorized();
     }
 
     @Test
@@ -195,6 +204,31 @@ class GatewaySecurityTest {
     }
 
     @Test
+    @DisplayName("D7. Protected route /api/ai/health without token returns 401")
+    void testAiHealthWithoutTokenReturns401() {
+        webTestClient.get()
+                .uri("/api/ai/health")
+                .exchange()
+                .expectStatus().isUnauthorized()
+                .expectBody()
+                .jsonPath("$.status").isEqualTo(401)
+                .jsonPath("$.error").isEqualTo("Unauthorized")
+                .jsonPath("$.path").isEqualTo("/api/ai/health");
+    }
+
+    @Test
+    @DisplayName("D8. Protected route POST /api/ai/questions/generate without token returns 401")
+    void testAiQuestionsGenerateWithoutTokenReturns401() {
+        webTestClient.post()
+                .uri("/api/ai/questions/generate")
+                .exchange()
+                .expectStatus().isUnauthorized()
+                .expectBody()
+                .jsonPath("$.status").isEqualTo(401)
+                .jsonPath("$.error").isEqualTo("Unauthorized");
+    }
+
+    @Test
     @DisplayName("E. Protected endpoint with malformed token returns 401")
     void testMalformedTokenReturns401() {
         webTestClient.get()
@@ -243,6 +277,28 @@ class GatewaySecurityTest {
                 .header("Authorization", "Bearer " + validToken)
                 .exchange()
                 .expectStatus().is5xxServerError(); // Successfully passed JWT auth, routed to lb://EXAM-SERVICE (503)
+    }
+
+    @Test
+    @DisplayName("H2. Valid JWT is accepted by Gateway and forwarded to AI-SERVICE downstream route")
+    void testValidTokenOnAiHealthRoute() {
+        String validToken = createTestToken(TEST_SECRET, "faculty@test.com", "FACULTY", 3600000);
+        webTestClient.get()
+                .uri("/api/ai/health")
+                .header("Authorization", "Bearer " + validToken)
+                .exchange()
+                .expectStatus().is5xxServerError(); // Successfully passed JWT auth, routed to lb://AI-SERVICE (503 when instance not running)
+    }
+
+    @Test
+    @DisplayName("H3. Valid JWT is accepted by Gateway and forwarded to AI-SERVICE on POST /api/ai/questions/generate")
+    void testValidTokenOnAiGenerateRoute() {
+        String validToken = createTestToken(TEST_SECRET, "faculty@test.com", "FACULTY", 3600000);
+        webTestClient.post()
+                .uri("/api/ai/questions/generate")
+                .header("Authorization", "Bearer " + validToken)
+                .exchange()
+                .expectStatus().is5xxServerError(); // Successfully passed JWT auth, routed to lb://AI-SERVICE
     }
 
     @Test
@@ -298,6 +354,114 @@ class GatewaySecurityTest {
         webTestClient.get()
                 .uri("/api/questions/exam/1/metadata")
                 .header("Authorization", "Bearer " + validToken)
+                .exchange()
+                .expectStatus().isForbidden();
+    }
+
+    // =========================================================================
+    // Assignment Endpoint Role Enforcement Tests
+    // =========================================================================
+
+    @Test
+    @DisplayName("K1. GET /api/assignments/exam/{examId} allows FACULTY access and forwards downstream")
+    void testAssignmentsForExamAllowedForFaculty() {
+        String facultyToken = createTestToken(TEST_SECRET, "faculty@test.com", "FACULTY", 3600000);
+        webTestClient.get()
+                .uri("/api/assignments/exam/217")
+                .header("Authorization", "Bearer " + facultyToken)
+                .exchange()
+                .expectStatus().is5xxServerError(); // Passed auth and RBAC, attempted downstream routing
+    }
+
+    @Test
+    @DisplayName("K2. GET /api/assignments/exam/{examId} allows ADMIN access and forwards downstream")
+    void testAssignmentsForExamAllowedForAdmin() {
+        String adminToken = createTestToken(TEST_SECRET, "admin@test.com", "ADMIN", 3600000);
+        webTestClient.get()
+                .uri("/api/assignments/exam/217")
+                .header("Authorization", "Bearer " + adminToken)
+                .exchange()
+                .expectStatus().is5xxServerError();
+    }
+
+    @Test
+    @DisplayName("K3. GET /api/assignments/exam/{examId} rejects STUDENT token with 403 Forbidden")
+    void testAssignmentsForExamForbiddenForStudent() {
+        String studentToken = createTestToken(TEST_SECRET, "student@test.com", "STUDENT", 3600000);
+        webTestClient.get()
+                .uri("/api/assignments/exam/217")
+                .header("Authorization", "Bearer " + studentToken)
+                .exchange()
+                .expectStatus().isForbidden();
+    }
+
+    @Test
+    @DisplayName("K4. POST /api/assignments allows FACULTY access and forwards downstream")
+    void testAssignExamAllowedForFaculty() {
+        String facultyToken = createTestToken(TEST_SECRET, "faculty@test.com", "FACULTY", 3600000);
+        webTestClient.post()
+                .uri("/api/assignments")
+                .header("Authorization", "Bearer " + facultyToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .bodyValue("{\"examId\": 217, \"studentId\": \"EE-STU-000002\"}")
+                .exchange()
+                .expectStatus().is5xxServerError();
+    }
+
+    @Test
+    @DisplayName("K5. POST /api/assignments rejects STUDENT token with 403 Forbidden")
+    void testAssignExamForbiddenForStudent() {
+        String studentToken = createTestToken(TEST_SECRET, "student@test.com", "STUDENT", 3600000);
+        webTestClient.post()
+                .uri("/api/assignments")
+                .header("Authorization", "Bearer " + studentToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .bodyValue("{\"examId\": 217, \"studentId\": \"EE-STU-000002\"}")
+                .exchange()
+                .expectStatus().isForbidden();
+    }
+
+    @Test
+    @DisplayName("K6. GET /api/assignments/student/{studentId} allows STUDENT access and forwards downstream")
+    void testAssignmentsForStudentAllowedForStudent() {
+        String studentToken = createTestToken(TEST_SECRET, "student@test.com", "STUDENT", 3600000);
+        webTestClient.get()
+                .uri("/api/assignments/student/EE-STU-000002")
+                .header("Authorization", "Bearer " + studentToken)
+                .exchange()
+                .expectStatus().is5xxServerError();
+    }
+
+    @Test
+    @DisplayName("K7. GET /api/assignments/exam/{examId} with invalid signature returns 401 Unauthorized")
+    void testAssignmentsForExamWithInvalidSignatureReturns401() {
+        String invalidSigToken = createTestToken(DIFFERENT_SECRET, "faculty@test.com", "FACULTY", 3600000);
+        webTestClient.get()
+                .uri("/api/assignments/exam/217")
+                .header("Authorization", "Bearer " + invalidSigToken)
+                .exchange()
+                .expectStatus().isUnauthorized();
+    }
+
+    @Test
+    @DisplayName("K8. GET /api/assignments/exam/{examId} with expired token returns 401 Unauthorized")
+    void testAssignmentsForExamWithExpiredTokenReturns401() {
+        String expiredToken = createTestToken(TEST_SECRET, "faculty@test.com", "FACULTY", -3600000);
+        webTestClient.get()
+                .uri("/api/assignments/exam/217")
+                .header("Authorization", "Bearer " + expiredToken)
+                .exchange()
+                .expectStatus().isUnauthorized();
+    }
+
+    @Test
+    @DisplayName("K9. Spoofed X-User-Role: FACULTY header with STUDENT token is still rejected with 403 Forbidden")
+    void testAssignmentsForExamWithSpoofedRoleHeaderForbiddenForStudent() {
+        String studentToken = createTestToken(TEST_SECRET, "student@test.com", "STUDENT", 3600000);
+        webTestClient.get()
+                .uri("/api/assignments/exam/217")
+                .header("Authorization", "Bearer " + studentToken)
+                .header("X-User-Role", "FACULTY")
                 .exchange()
                 .expectStatus().isForbidden();
     }

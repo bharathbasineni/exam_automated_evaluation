@@ -9,6 +9,7 @@ import com.evaluationengine.authservice.service.AuthService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -34,6 +35,7 @@ public class AuthController {
     }
 
     @PostMapping({"/register-faculty", "/faculty/register", "/provision-faculty"})
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<RegisterResponse> registerFaculty(@Valid @RequestBody RegisterRequest request) {
         UserResponse userResponse = authService.registerFaculty(request);
         RegisterResponse response = new RegisterResponse("Faculty registered successfully", userResponse);

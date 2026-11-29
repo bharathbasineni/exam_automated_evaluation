@@ -1,52 +1,63 @@
 export const MOCK_USERS = [
   {
     id: "user-student",
-    studentId: "24CS001",
-    name: "Student",
-    email: "student@evaluationengine.com",
+    studentId: "EE-STU-000001",
+    name: "Alice Student",
+    email: "student@gmail.com",
     password: "password123",
     role: "STUDENT",
-    identifier: "24CS001",
+    identifier: "EE-STU-000001",
     department: "Computer Science"
   },
   {
     id: "user-student-2",
-    studentId: "24CS002",
+    studentId: "EE-STU-000002",
     name: "Priya Sharma",
-    email: "priya.sharma@evaluationengine.com",
+    email: "priya.sharma@gmail.com",
     password: "password123",
     role: "STUDENT",
-    identifier: "24CS002",
+    identifier: "EE-STU-000002",
     department: "Information Technology"
   },
   {
     id: "user-student-3",
-    studentId: "24IT003",
+    studentId: "EE-STU-000003",
     name: "Rahul Verma",
-    email: "rahul.verma@evaluationengine.com",
+    email: "rahul.verma@gmail.com",
     password: "password123",
     role: "STUDENT",
-    identifier: "24IT003",
+    identifier: "EE-STU-000003",
     department: "Software Engineering"
   },
   {
     id: "user-student-4",
-    studentId: "24SE004",
+    studentId: "EE-STU-000004",
     name: "Ananya Iyer",
-    email: "ananya.iyer@evaluationengine.com",
+    email: "ananya.iyer@gmail.com",
     password: "password123",
     role: "STUDENT",
-    identifier: "24SE004",
+    identifier: "EE-STU-000004",
+    department: "Computer Science"
+  },
+  {
+    id: "user-faculty",
+    studentId: "FAC-100001",
+    name: "John Faculty",
+    email: "faculty@gmail.com",
+    password: "password123",
+    role: "FACULTY",
+    identifier: "FAC-100001",
     department: "Computer Science"
   },
   {
     id: "user-admin",
-    name: "Administrator",
-    email: "admin@evaluationengine.com",
+    studentId: "ADM-100001",
+    name: "System Administrator",
+    email: "admin@gmail.com",
     password: "adminpassword",
     role: "ADMIN",
-    identifier: "ADM-2024-001",
-    department: "Examination Department"
+    identifier: "ADM-100001",
+    department: "Administration"
   }
 ];
 

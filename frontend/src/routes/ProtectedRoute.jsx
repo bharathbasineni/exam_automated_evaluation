@@ -1,9 +1,10 @@
 import React from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { AccessDenied } from '../components/common/AccessDenied';
 
 export const ProtectedRoute = ({ children, allowedRoles }) => {
-  const { user, loading, role } = useAuth();
+  const { user, loading, hasRole } = useAuth();
   const location = useLocation();
 
   if (loading) {
@@ -23,9 +24,8 @@ export const ProtectedRoute = ({ children, allowedRoles }) => {
     return <Navigate to="/login" state={{ from: location }} replace />;
   }
 
-  if (allowedRoles && !allowedRoles.includes(role)) {
-    // If student tries to visit admin, redirect to /student; if admin/faculty tries to visit student, redirect to /admin
-    return <Navigate to={role === 'STUDENT' ? '/student' : '/admin'} replace />;
+  if (allowedRoles && !hasRole(allowedRoles)) {
+    return <AccessDenied allowedRoles={allowedRoles} />;
   }
 
   return children;

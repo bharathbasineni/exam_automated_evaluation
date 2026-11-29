@@ -57,6 +57,11 @@ public class Exam {
     private ExamStatus status = ExamStatus.DRAFT;
 
     @NotNull
+    @Enumerated(EnumType.STRING)
+    @Column(name = "exam_type", nullable = false, length = 20)
+    private ExamType examType = ExamType.MCQ;
+
+    @NotNull
     @Column(name = "created_by_user_id", nullable = false)
     private Long createdByUserId;
 
@@ -178,5 +183,13 @@ public class Exam {
 
     public void setUpdatedAt(LocalDateTime updatedAt) {
         this.updatedAt = updatedAt;
+    }
+
+    public ExamType getExamType() {
+        return examType;
+    }
+
+    public void setExamType(ExamType examType) {
+        this.examType = examType != null ? examType : ExamType.MCQ;
     }
 }

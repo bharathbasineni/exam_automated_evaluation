@@ -155,5 +155,93 @@ export const evaluationService = {
       console.warn('[evaluationService.getAllResults] Error:', err.message);
       return [];
     }
+  },
+
+  /**
+   * Trigger AI multimodal evaluation of student's uploaded answer booklet.
+   */
+  async triggerDescriptiveEvaluation(examId, studentId) {
+    const payload = {
+      examId: Number(examId),
+      studentId: String(studentId)
+    };
+    const response = await apiClient.post('/api/evaluations/descriptive/evaluate', payload);
+    return response.data;
+  },
+
+  /**
+   * Get descriptive evaluation by exam and student ID.
+   */
+  async getDescriptiveEvaluation(examId, studentId, studentView = false) {
+    const response = await apiClient.get(
+      `/api/evaluations/descriptive/exam/${examId}/student/${studentId}?studentView=${Boolean(studentView)}`
+    );
+    return response.data;
+  },
+
+  /**
+   * Get descriptive evaluation by evaluation ID.
+   */
+  async getDescriptiveEvaluationById(id, studentView = false) {
+    const response = await apiClient.get(
+      `/api/evaluations/descriptive/${id}?studentView=${Boolean(studentView)}`
+    );
+    return response.data;
+  },
+
+  /**
+   * Get all descriptive evaluations for an exam (for faculty grading studio).
+   */
+  async getDescriptiveEvaluationsForExam(examId) {
+    const response = await apiClient.get(`/api/evaluations/descriptive/exam/${examId}`);
+    return Array.isArray(response.data) ? response.data : [];
+  },
+
+  /**
+   * Faculty review and override question/rubric scores.
+   * payload: { overallFeedback, approve, questionOverrides: [...] }
+   */
+  async reviewDescriptiveEvaluation(id, payload) {
+    const response = await apiClient.put(`/api/evaluations/descriptive/${id}/review`, payload);
+    return response.data;
+  },
+
+  /**
+   * Shortcut to immediately approve a descriptive evaluation.
+   */
+  async approveDescriptiveEvaluation(id) {
+    const response = await apiClient.post(`/api/evaluations/descriptive/${id}/approve`);
+    return response.data;
+  },
+
+  // ---------------------------------------------------------------------------
+  // HYBRID exam combined evaluation endpoints
+  // ---------------------------------------------------------------------------
+
+  /**
+   * Get the combined MCQ + descriptive evaluation for a HYBRID exam student.
+   * Pass studentView=true when calling on behalf of a student to ensure
+   * provisional descriptive scores are redacted server-side.
+   *
+   * @param {number} examId
+   * @param {string} studentId
+   * @param {boolean} studentView
+   */
+  async getHybridEvaluation(examId, studentId, studentView = false) {
+    const response = await apiClient.get(
+      `/api/evaluations/hybrid/${examId}/${encodeURIComponent(studentId)}?studentView=${Boolean(studentView)}`
+    );
+    return response.data;
+  },
+
+  /**
+   * Get all combined HYBRID evaluations for every student who attempted an exam.
+   * Intended for faculty / admin grading dashboards (full view).
+   *
+   * @param {number} examId
+   */
+  async getHybridEvaluationsForExam(examId) {
+    const response = await apiClient.get(`/api/evaluations/hybrid/exam/${examId}`);
+    return Array.isArray(response.data) ? response.data : [];
   }
 };

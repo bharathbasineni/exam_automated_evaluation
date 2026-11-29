@@ -50,6 +50,7 @@ public class SubmissionController {
     @GetMapping("/{id}/details")
     public ResponseEntity<SubmissionDetailResponse> getSubmissionDetails(@PathVariable Long id) {
         SubmissionDetailResponse response = submissionService.getSubmissionDetails(id);
+        response = evaluationCoordinator.enrichWithEvaluation(id, response);
         return ResponseEntity.ok(response);
     }
 

@@ -7,6 +7,10 @@ import com.evaluationengine.submissionservice.client.dto.EvaluateSubmissionReque
 import com.evaluationengine.submissionservice.client.dto.EvaluationResponseDto;
 import com.evaluationengine.submissionservice.dto.AnswerResponse;
 import com.evaluationengine.submissionservice.dto.SubmissionDetailResponse;
+import com.evaluationengine.submissionservice.dto.SubmissionResponse;
+import com.evaluationengine.submissionservice.model.Submission;
+import com.evaluationengine.submissionservice.model.SubmissionStatus;
+import com.evaluationengine.submissionservice.repository.SubmissionRepository;
 import feign.FeignException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -24,11 +28,14 @@ public class SubmissionEvaluationCoordinator {
 
     private final EvaluationClient evaluationClient;
     private final QuestionMetadataProvider questionMetadataProvider;
+    private final SubmissionRepository submissionRepository;
 
     public SubmissionEvaluationCoordinator(EvaluationClient evaluationClient,
-                                           QuestionMetadataProvider questionMetadataProvider) {
+                                           QuestionMetadataProvider questionMetadataProvider,
+                                           SubmissionRepository submissionRepository) {
         this.evaluationClient = evaluationClient;
         this.questionMetadataProvider = questionMetadataProvider;
+        this.submissionRepository = submissionRepository;
     }
 
     /**
@@ -98,6 +105,20 @@ public class SubmissionEvaluationCoordinator {
             log.info("Evaluation completed successfully for submission {}: score={}, percentage={}%",
                     submissionId, evaluationResponse.getScore(), evaluationResponse.getPercentage());
 
+            if (detailResponse.getSubmission() != null) {
+                detailResponse.getSubmission().setStatus(SubmissionStatus.EVALUATED);
+                detailResponse.getSubmission().setScore(evaluationResponse.getScore());
+                detailResponse.getSubmission().setTotalMarks(evaluationResponse.getTotalMarks());
+            }
+
+            submissionRepository.findById(submissionId).ifPresent(submission -> {
+                submission.setScore(evaluationResponse.getScore());
+                submission.setTotalMarks(evaluationResponse.getTotalMarks());
+                submission.setStatus(SubmissionStatus.EVALUATED);
+                Submission saved = submissionRepository.save(submission);
+                detailResponse.setSubmission(SubmissionResponse.fromSubmission(saved));
+            });
+
             detailResponse.setEvaluation(evaluationResponse);
             detailResponse.setEvaluationStatus("COMPLETED");
             detailResponse.setEvaluationMessage("Evaluation completed successfully");
@@ -111,6 +132,28 @@ public class SubmissionEvaluationCoordinator {
             try {
                 EvaluationResponseDto existing = evaluationClient.getEvaluationBySubmission(submissionId);
                 detailResponse.setEvaluation(existing);
+                if (existing != null) {
+                    if (detailResponse.getSubmission() != null) {
+                        detailResponse.getSubmission().setStatus(SubmissionStatus.EVALUATED);
+                        if (existing.getScore() != null) {
+                            detailResponse.getSubmission().setScore(existing.getScore());
+                        }
+                        if (existing.getTotalMarks() != null) {
+                            detailResponse.getSubmission().setTotalMarks(existing.getTotalMarks());
+                        }
+                    }
+                    submissionRepository.findById(submissionId).ifPresent(submission -> {
+                        if (existing.getScore() != null) {
+                            submission.setScore(existing.getScore());
+                        }
+                        if (existing.getTotalMarks() != null) {
+                            submission.setTotalMarks(existing.getTotalMarks());
+                        }
+                        submission.setStatus(SubmissionStatus.EVALUATED);
+                        Submission saved = submissionRepository.save(submission);
+                        detailResponse.setSubmission(SubmissionResponse.fromSubmission(saved));
+                    });
+                }
             } catch (Exception fetchEx) {
                 log.warn("Could not retrieve existing evaluation for submission {}: {}", submissionId, fetchEx.getMessage());
             }
@@ -123,5 +166,44 @@ public class SubmissionEvaluationCoordinator {
             detailResponse.setEvaluationMessage("Submission succeeded. Evaluation is pending/unavailable.");
             return detailResponse;
         }
+    }
+
+    /**
+     * Enriches a SubmissionDetailResponse with evaluation details if the submission is evaluated,
+     * or synchronizes with Evaluation Service if evaluation already exists.
+     */
+    public SubmissionDetailResponse enrichWithEvaluation(Long submissionId, SubmissionDetailResponse detailResponse) {
+        if (detailResponse == null || detailResponse.getSubmission() == null) {
+            return detailResponse;
+        }
+
+        SubmissionStatus status = detailResponse.getSubmission().getStatus();
+        if (status == SubmissionStatus.EVALUATED || status == SubmissionStatus.SUBMITTED) {
+            try {
+                EvaluationResponseDto evaluation = evaluationClient.getEvaluationBySubmission(submissionId);
+                if (evaluation != null) {
+                    detailResponse.setEvaluation(evaluation);
+                    detailResponse.setEvaluationStatus("COMPLETED");
+                    detailResponse.setEvaluationMessage("Evaluation retrieved successfully");
+
+                    if (status != SubmissionStatus.EVALUATED || detailResponse.getSubmission().getScore() == null) {
+                        submissionRepository.findById(submissionId).ifPresent(submission -> {
+                            submission.setScore(evaluation.getScore());
+                            submission.setTotalMarks(evaluation.getTotalMarks());
+                            submission.setStatus(SubmissionStatus.EVALUATED);
+                            Submission saved = submissionRepository.save(submission);
+                            detailResponse.setSubmission(SubmissionResponse.fromSubmission(saved));
+                        });
+                    }
+                }
+            } catch (Exception ex) {
+                log.debug("Evaluation not found or unavailable for submission {}: {}", submissionId, ex.getMessage());
+                if (status == SubmissionStatus.EVALUATED) {
+                    detailResponse.setEvaluationStatus("UNAVAILABLE");
+                    detailResponse.setEvaluationMessage("Evaluation details temporarily unavailable");
+                }
+            }
+        }
+        return detailResponse;
     }
 }

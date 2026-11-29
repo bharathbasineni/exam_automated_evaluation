@@ -1,11 +1,17 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { Menu, User } from 'lucide-react';
+import { Menu, User, LogOut } from 'lucide-react';
 import { Badge } from '../ui/Badge';
 
 export const Topbar = ({ onToggleSidebar }) => {
-  const { user, isAdmin } = useAuth();
+  const { user, isFaculty, isAdmin, logout } = useAuth();
+  const navigate = useNavigate();
+
+  const handleLogout = () => {
+    logout();
+    navigate('/login');
+  };
 
   return (
     <header
@@ -62,7 +68,7 @@ export const Topbar = ({ onToggleSidebar }) => {
 
           <div style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.2 }}>
             <span style={{ fontSize: '0.8125rem', fontWeight: 600, color: 'var(--text-primary)' }}>
-              {user?.name || user?.role || 'User'}
+              {user?.name || (isAdmin ? 'Administrator' : isFaculty ? 'Faculty' : 'Student')}
             </span>
             <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
               {user?.email || (user?.role ? `${user.role} Portal` : 'Portal')}
@@ -70,9 +76,26 @@ export const Topbar = ({ onToggleSidebar }) => {
           </div>
         </div>
 
-        <Badge variant="primary">
-          {user?.role || (isAdmin ? 'ADMIN' : 'STUDENT')}
+        <Badge variant={isAdmin ? 'danger' : isFaculty ? 'warning' : 'primary'}>
+          {user?.role || (isAdmin ? 'ADMIN' : isFaculty ? 'FACULTY' : 'STUDENT')}
         </Badge>
+
+        <button
+          onClick={handleLogout}
+          className="btn btn-ghost btn-sm"
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '0.4rem',
+            color: 'var(--text-secondary)',
+            fontSize: '0.8125rem',
+            padding: '0.4rem 0.65rem'
+          }}
+          title="Log out of application"
+        >
+          <LogOut size={15} style={{ color: 'var(--danger)' }} />
+          <span>Logout</span>
+        </button>
       </div>
     </header>
   );

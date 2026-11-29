@@ -60,6 +60,8 @@ class GatewayRoutingTest {
         // Verify Auth Route
         assertThat(routeMap).containsKey("auth-service-route");
         assertThat(routeMap.get("auth-service-route").toString()).isEqualTo("lb://AUTH-SERVICE");
+        assertThat(routeMap).containsKey("auth-service-users-route");
+        assertThat(routeMap.get("auth-service-users-route").toString()).isEqualTo("lb://AUTH-SERVICE");
 
         // Verify Exam Routes
         assertThat(routeMap).containsKey("exam-service-exams-route");
@@ -78,6 +80,10 @@ class GatewayRoutingTest {
         // Verify Evaluation Route
         assertThat(routeMap).containsKey("evaluation-service-route");
         assertThat(routeMap.get("evaluation-service-route").toString()).isEqualTo("lb://EVALUATION-SERVICE");
+
+        // Verify AI Service Route
+        assertThat(routeMap).containsKey("ai-service-route");
+        assertThat(routeMap.get("ai-service-route").toString()).isEqualTo("lb://AI-SERVICE");
     }
 
     @Test
